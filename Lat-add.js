@@ -1,15 +1,13 @@
 
-// LAT-ADD para Rex — prueba inicial
-// Versión 0.1.0 — solo catálogo de películas de anime
 
 var LATADD_BASE = "https://lat-add.lzid.me/hQutA4ZNwiIVdaQUwWzW6a98ABD-fw79";
 
 WidgetMetadata = {
   id: "latadd.anime.movies",
   title: "LAT-ADD Anime Movies",
-  version: "0.1.0",
+  version: "0.2.0",
   requiredVersion: "0.0.1",
-  description: "Catálogo experimental de películas de anime de LAT-ADD.",
+  description: "Películas de anime LAT-ADD con recursos de reproducción.",
   author: "LAT-ADD Rex community test",
   site: "https://github.com/Earpiercings/Lat-add-rex",
   modules: [
@@ -24,10 +22,19 @@ WidgetMetadata = {
           type: "page"
         }
       ]
+    },
+    {
+      id: "loadResource",
+      title: "Cargar recursos",
+      functionName: "loadResource",
+      type: "stream",
+      cacheDuration: 0,
+      params: []
     }
   ]
 };
 
+// CATÁLOGO DE PELÍCULAS
 async function animeMovies(params) {
   var page = params && params.page ? Number(params.page) : 1;
   if (!Number.isFinite(page) || page < 1) page = 1;
@@ -37,24 +44,18 @@ async function animeMovies(params) {
     "/catalog/movie/lat-add_anime_movies.json?skip=" + skip;
 
   var response = await Widget.http.get(url, {
-    headers: {
-      "Accept": "application/json"
-    }
+    headers: { "Accept": "application/json" }
   });
 
-  if (!response || !response.data) {
-    throw new Error("LAT-ADD no devolvió datos del catálogo.");
-  }
-
-  var payload = response.data;
+  var payload = response && response.data;
   var metas = payload && Array.isArray(payload.metas)
     ? payload.metas
     : [];
 
-  return metas.map(function (item) {
+  return metas.map(function(item) {
     return {
       id: item.id,
-      type: "tmdb",
+      type: "imdb",
       title: item.name || item.title || "Sin título",
       description: item.description || item.overview || "",
       releaseDate: item.releaseInfo || item.release_date || "",
@@ -67,6 +68,55 @@ async function animeMovies(params) {
       genreTitle: Array.isArray(item.genres)
         ? item.genres.join(", ")
         : ""
+    };
+  });
+}
+
+// RECURSOS DE REPRODUCCIÓN
+async function loadResource(params) {
+  params = params || {};
+
+  var imdbId = params.imdbId || params.id || params.link;
+
+  if (!imdbId) {
+    throw new Error("No se recibió el ID IMDb de la película.");
+  }
+
+  imdbId = String(imdbId).replace(/^imdb:/, "");
+
+  if (!/^tt\d+$/.test(imdbId)) {
+    throw new Error("El identificador no tiene formato IMDb: " + imdbId);
+  }
+
+  var url = LATADD_BASE +
+    "/stream/movie/" + encodeURIComponent(imdbId) + ".json";
+
+  var response = await Widget.http.get(url, {
+    headers: { "Accept": "application/json" }
+  });
+
+  var payload = response && response.data;
+  var streams = payload && Array.isArray(payload.streams)
+    ? payload.streams
+    : [];
+
+  var playable = streams.filter(function(stream) {
+    return stream &&
+      stream.url &&
+      stream.behaviorHints &&
+      stream.behaviorHints.notWebReady !== true;
+  });
+
+  if (playable.length === 0) {
+    throw new Error("LAT-ADD no devolvió recursos compatibles.");
+  }
+
+  return playable.map(function(stream, index) {
+    return {
+      name: stream.name || ("LAT-ADD " + (index + 1)),
+      description: stream.title || "Fuente de LAT-ADD",
+      url: stream.url,
+      playerType: "system"
     };
   });
 }
