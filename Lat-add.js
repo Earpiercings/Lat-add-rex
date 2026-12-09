@@ -1,15 +1,15 @@
 
 var LATADD_BASE = "https://lat-add.lzid.me/hQutA4ZNwiIVdaQUwWzW6a98ABD-fw79";
 
+
 WidgetMetadata = {
   id: "latadd.anime.movies",
   title: "LAT-ADD Anime Movies",
-  version: "0.3.0",
+  version: "0.4.0",
   requiredVersion: "0.0.1",
   description: "Películas de anime LAT-ADD con recursos de reproducción.",
   author: "LAT-ADD Rex community test",
   site: "https://github.com/Earpiercings/Lat-add-rex",
-
   modules: [
     {
       id: "animeMovies",
@@ -25,7 +25,7 @@ WidgetMetadata = {
     },
     {
       id: "loadResource",
-      title: "Cargar reproducción LAT-ADD",
+      title: "Cargar recursos",
       functionName: "loadResource",
       type: "stream",
       cacheDuration: 0,
@@ -33,6 +33,7 @@ WidgetMetadata = {
     }
   ]
 };
+
 
 // CATÁLOGO DE PELÍCULAS
 async function animeMovies(params) {
