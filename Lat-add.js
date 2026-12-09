@@ -1,23 +1,16 @@
 
-
 var LATADD_BASE = "https://lat-add.lzid.me/hQutA4ZNwiIVdaQUwWzW6a98ABD-fw79";
 
 WidgetMetadata = {
   id: "latadd.anime.movies",
   title: "LAT-ADD Anime Movies",
-  version: "0.2.0",
+  version: "0.3.0",
   requiredVersion: "0.0.1",
   description: "Películas de anime LAT-ADD con recursos de reproducción.",
   author: "LAT-ADD Rex community test",
   site: "https://github.com/Earpiercings/Lat-add-rex",
-  modules: {
-  id: "loadResource",
-  title: "Cargar reproducción LAT-ADD",
-  functionName: "loadResource",
-  type: "stream",
-  cacheDuration: 0,
-  params: []
-}
+
+  modules: [
     {
       id: "animeMovies",
       title: "Películas de anime",
@@ -32,7 +25,7 @@ WidgetMetadata = {
     },
     {
       id: "loadResource",
-      title: "Cargar recursos",
+      title: "Cargar reproducción LAT-ADD",
       functionName: "loadResource",
       type: "stream",
       cacheDuration: 0,
@@ -81,73 +74,26 @@ async function animeMovies(params) {
 
 // RECURSOS DE REPRODUCCIÓN
 async function loadResource(params) {
+  console.log("LAT-ADD parámetros:", params);
+
   params = params || {};
 
-  var imdbId = params.imdbId || params.id || params.link;
-
-  if (!imdbId) {
-    throw new Error("No se recibió el ID IMDb de la película.");
-  }
-
-  imdbId = String(imdbId).replace(/^imdb:/, "");
-
-  if (!/^tt\d+$/.test(imdbId)) {
-    throw new Error("El identificador no tiene formato IMDb: " + imdbId);
-  }
-
-  var url = LATADD_BASE +
-    "/stream/movie/" + encodeURIComponent(imdbId) + ".json";
-
-  var response = await Widget.http.get(url, {
-    headers: { "Accept": "application/json" }
-  });
-
-  var payload = response && response.data;
-  var streams = payload && Array.isArray(payload.streams)
-    ? payload.streams
-    : [];
-
-  var playable = streams.filter(function(stream) {
-    return stream &&
-      stream.url &&
-      stream.behaviorHints &&
-      stream.behaviorHints.notWebReady !== true;
-  });
-
-  if (playable.length === 0) {
-    throw new Error("LAT-ADD no devolvió recursos compatibles.");
-  }
-
-  return playable.map(function(stream, index) {
-    return {
-      name: stream.name || ("LAT-ADD " + (index + 1)),
-      description: stream.title || "Fuente de LAT-ADD",
-      url: stream.url,
-      playerType: "system"
-    };
-  });
-}
-
-async function loadResource(params) {
-  console.log("LAT-ADD loadResource params:", params);
-
-  var imdbId = params && (
+  var receivedId =
     params.imdbId ||
     params.id ||
-    params.link
-  );
+    params.link;
 
-  if (typeof imdbId !== "string") {
-    throw new Error("No se recibió un ID válido de la película.");
+  if (!receivedId) {
+    throw new Error("No se recibió el ID de la película.");
   }
 
-  var match = imdbId.match(/tt\d+/);
+  var match = String(receivedId).match(/tt\d+/);
 
   if (!match) {
-    throw new Error("No se encontró un ID de IMDb (tt...). ID recibido: " + imdbId);
+    throw new Error("No se encontró un ID IMDb: " + receivedId);
   }
 
-  imdbId = match[0];
+  var imdbId = match[0];
 
   var url = LATADD_BASE +
     "/stream/movie/" + imdbId + ".json";
@@ -158,31 +104,33 @@ async function loadResource(params) {
     }
   });
 
-  var streams = response &&
-    response.data &&
-    Array.isArray(response.data.streams)
-      ? response.data.streams
-      : [];
+  var payload = response && response.data;
+  var streams = payload && Array.isArray(payload.streams)
+    ? payload.streams
+    : [];
 
   var resources = streams
-    .filter(function (stream) {
-      return stream.url && !(
-        stream.behaviorHints &&
-        stream.behaviorHints.notWebReady
-      );
+    .filter(function(stream) {
+      return stream &&
+        stream.url &&
+        !(stream.behaviorHints &&
+          stream.behaviorHints.notWebReady === true);
     })
-    .map(function (stream) {
+    .map(function(stream, index) {
       return {
-        name: stream.name || "LAT-ADD",
-        description: stream.title || "",
-        url: stream.url,
-        playerType: "app"
+        name: stream.name || ("LAT-ADD " + (index + 1)),
+        description: stream.title || "Fuente LAT-ADD",
+        url: stream.url
       };
     });
 
   if (resources.length === 0) {
-    throw new Error("LAT-ADD no devolvió recursos reproducibles para " + imdbId);
+    throw new Error(
+      "No se encontraron recursos compatibles para " + imdbId
+    );
   }
 
   return resources;
 }
+
+
