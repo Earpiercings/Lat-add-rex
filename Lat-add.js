@@ -10,7 +10,7 @@ WidgetMetadata = {
   description: "Películas de anime LAT-ADD con recursos de reproducción.",
   author: "LAT-ADD Rex community test",
   site: "https://github.com/Earpiercings/Lat-add-rex",
-  modules: [{
+  modules: {
   id: "loadResource",
   title: "Cargar reproducción LAT-ADD",
   functionName: "loadResource",
