@@ -10,7 +10,14 @@ WidgetMetadata = {
   description: "Películas de anime LAT-ADD con recursos de reproducción.",
   author: "LAT-ADD Rex community test",
   site: "https://github.com/Earpiercings/Lat-add-rex",
-  modules: [
+  modules: [{
+  id: "loadResource",
+  title: "Cargar reproducción LAT-ADD",
+  functionName: "loadResource",
+  type: "stream",
+  cacheDuration: 0,
+  params: []
+}
     {
       id: "animeMovies",
       title: "Películas de anime",
@@ -119,4 +126,63 @@ async function loadResource(params) {
       playerType: "system"
     };
   });
+}
+
+async function loadResource(params) {
+  console.log("LAT-ADD loadResource params:", params);
+
+  var imdbId = params && (
+    params.imdbId ||
+    params.id ||
+    params.link
+  );
+
+  if (typeof imdbId !== "string") {
+    throw new Error("No se recibió un ID válido de la película.");
+  }
+
+  var match = imdbId.match(/tt\d+/);
+
+  if (!match) {
+    throw new Error("No se encontró un ID de IMDb (tt...). ID recibido: " + imdbId);
+  }
+
+  imdbId = match[0];
+
+  var url = LATADD_BASE +
+    "/stream/movie/" + imdbId + ".json";
+
+  var response = await Widget.http.get(url, {
+    headers: {
+      "Accept": "application/json"
+    }
+  });
+
+  var streams = response &&
+    response.data &&
+    Array.isArray(response.data.streams)
+      ? response.data.streams
+      : [];
+
+  var resources = streams
+    .filter(function (stream) {
+      return stream.url && !(
+        stream.behaviorHints &&
+        stream.behaviorHints.notWebReady
+      );
+    })
+    .map(function (stream) {
+      return {
+        name: stream.name || "LAT-ADD",
+        description: stream.title || "",
+        url: stream.url,
+        playerType: "app"
+      };
+    });
+
+  if (resources.length === 0) {
+    throw new Error("LAT-ADD no devolvió recursos reproducibles para " + imdbId);
+  }
+
+  return resources;
 }
